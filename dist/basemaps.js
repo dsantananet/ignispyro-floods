@@ -4,7 +4,7 @@
  const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/',ESRI_ATTR='Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',CARTO_ATTR='© CARTO © OpenStreetMap contributors';
  const SOURCES={
   imagery:{tiles:[ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}'],attribution:ESRI_ATTR,maxzoom:18},
-  topo:{tiles:[ESRI+'World_Topo_Map/MapServer/tile/{z}/{y}/{x}'],attribution:'Tiles © Esri — Esri, DeLorme, NAVTEQ, USGS, NPS',maxzoom:18},
+  topo:{tiles:['https://tile.opentopomap.org/{z}/{x}/{y}.png'],attribution:'Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, SRTM · Map style © <a href="https://opentopomap.org">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>)',maxzoom:17},
   light:{tiles:['https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png','https://b.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png'],attribution:CARTO_ATTR,maxzoom:19},
   labels:{tiles:[ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],attribution:ESRI_ATTR,maxzoom:18}
  };
