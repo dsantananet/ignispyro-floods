@@ -35,6 +35,7 @@
  function setLiveLayers(on){for(const id of ['dams-live','gauges-live'])if(map?.getLayer(id))map.setLayoutProperty(id,'visibility',on?'visible':'none');}
  render=function(){
   if($('view').value!=='live'){setLiveLayers(false);if(label)label.textContent=labelDefault;prevRender();return;}
+  if(data?.parishes)setupDistrictSelector();
   liveRender();
  };
  function liveRender(){
@@ -50,8 +51,8 @@
   const risk=document.querySelector('[data-layer=risk]');risk.disabled=false;risk.parentElement.hidden=false;
   if(map?.getLayer('rivers')){map.setPaintProperty('rivers','line-color','#168ec0');}
   setLiveLayers(true);
-  const q=$('search').value.toLocaleLowerCase('pt-PT');
-  const rows=parishList().filter(f=>(f.properties.freguesia+' '+f.properties.municipio).toLocaleLowerCase('pt-PT').includes(q));
+  const q=$('search').value,d=$('parish-district').value;
+  const rows=parishList().filter(f=>parishMatches(f.properties,q,d));
   rows.sort((a,b)=>(b.properties.live||0)-(a.properties.live||0)||(watch.parishes[b.properties.dtmnfr]?.pz||0)-(watch.parishes[a.properties.dtmnfr]?.pz||0)||(b.properties.population_2021||0)-(a.properties.population_2021||0));
   $('result-count').textContent=rows.length.toLocaleString('pt-PT');
   $('results').innerHTML=rows.slice(0,70).map(f=>{const p=f.properties,w=watch.parishes[p.dtmnfr];return '<button class="result" data-code="'+E(p.dtmnfr)+'"><span class="badge" style="background:'+color(p.live)+'55;color:#17323b">'+E(klass(p.live))+'</span><strong>'+E(p.freguesia)+'</strong><small>'+E(p.municipio)+' · '+num(p.population_2021,0)+' residentes'+(w?.pz?' · ~'+num(w.pz,0)+' em zona T100 (est.)':'')+'</small></button>';}).join('')||'<p>Sem resultados.</p>';
