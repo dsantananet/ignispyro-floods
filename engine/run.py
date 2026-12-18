@@ -71,20 +71,14 @@ for delta in [-1.,1.]:
 
 def census_population(geometries,physical_frame):
  if not geometries:return {'type':'FeatureCollection','features':[],'note':'No modelled overbank polygon in this frame; outside pilot remains unknown.'}
- mask=unary_union(geometries);cache=CACHE/'bgri-coimbra.geojson'
- if cache.exists():bgri=read(cache)
+ mask=unary_union(geometries);cache=CACHE/'bgri-coimbra-geoserver.geojson'
+ from bgri_wfs import read_bbox,ENDPOINT
+ if cache.exists():
+  bgri=read(cache)
+  if bgri.get('source_url')!=ENDPOINT:raise RuntimeError('Census cache has an unexpected source')
  else:
-  base='https://services.arcgis.com/CCZiGSEQbAxxFVh3/ArcGIS/rest/services/BGRI_Censos_2021/FeatureServer/3/query';records=[];offset=0
-  while True:
-   from urllib.parse import urlencode
-   query=urlencode({'f':'geojson','where':'1=1','geometry':','.join(map(str,cfg['bbox_wgs84'])),'geometryType':'esriGeometryEnvelope','inSR':4326,'outSR':4326,'spatialRel':'esriSpatialRelIntersects','outFields':'BGRI2021,N_INDIVIDUOS,N_INDIVIDUOS_0_14,N_INDIVIDUOS_65_OU_MAIS','resultRecordCount':1000,'resultOffset':offset,'orderByFields':'OBJECTID','returnGeometry':'true'})
-   batch=remote(base+'?'+query)
-   if batch.get('error') or 'features' not in batch:raise RuntimeError('BGRI query failed')
-   records+=batch['features']
-   if not batch.get('exceededTransferLimit') and len(batch['features'])<1000:break
-   offset+=len(batch['features'])
-   if offset>50000:raise RuntimeError('Excessive pilot BGRI count')
-  bgri={'type':'FeatureCollection','features':records,'source_url':base};write(cache,bgri)
+  bgri=read_bbox(cfg['bbox_wgs84']);write(cache,bgri)
+
  units=[]
  for f in bgri['features']:
   g=transform_geometry(to_xy,shape(f['geometry']))
@@ -110,7 +104,7 @@ def census_population(geometries,physical_frame):
   consequence=1 if total<1 else 2 if total<=10 else 3 if total<=100 else 4 if total<=1000 else 5
   p={**f['properties'],'exposed_residents_estimate':None if missing else round(total,2),'exposed_children_estimate':None if missing else round(young,2),'exposed_elderly_estimate':None if missing else round(old,2),'flooded_area_m2':round(flood.area,1),'hazard_class':hazard,'experimental_risk_class':None if missing else matrix[consequence-1][hazard-1],'consequence_class_experimental':consequence,'population_method':'BGRI2021 uniform area weighting in EPSG3763; no live population','missing_census':missing,'experimental':True}
   features.append({'type':'Feature','geometry':f['geometry'],'properties':p})
- return {'type':'FeatureCollection','features':features,'source':'BGRI2021 public hosted copy; CAOP2025 approximate display geometry','note':'Risk matrix combines estimated physical hazard and experimental exposure bins 0/10/100/1000. Not an official or validated risk score.'}
+ return {'type':'FeatureCollection','features':features,'source':'BGRI2021 IGNISPYRO GeoServer/PostGIS; CAOP2025 approximate display geometry','note':'Risk matrix combines estimated physical hazard and experimental exposure bins 0/10/100/1000. Not an official or validated risk score.'}
 exposed=census_population(current_polygons,current_frame);exposed_q10=census_population(q10_polygons,q10_frame)
 coverage_geom=transform_geometry(to_ll,line.buffer(cfg['section_half_width_m']))
 coverage={'type':'FeatureCollection','features':[{'type':'Feature','geometry':mapping(coverage_geom),'properties':{'pilot_id':cfg['id'],'status':'experimental_estimate','grid_m':cfg['grid_m']}}]}

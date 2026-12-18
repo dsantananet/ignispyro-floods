@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-PT"><head><meta name="referrer" content="origin"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IGNISPYRO Floods Susceptibility — experimental</title>
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="../geoserver-data.js?v=nas-ogc1"></script><script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,sans-serif;display:grid;grid-template-columns:360px 1fr;height:100vh;color:#1b2430}
 aside{overflow:auto;padding:14px;border-right:1px solid #d5dbe3;background:#f7f9fb}#map{height:100%}main{position:relative}
@@ -39,7 +39,7 @@ $('base').value=BASE;
 const NAMES=['Sem dados','Baixa','Moderada','Elevada','Muito elevada','Crítica'],COLORS=['#9aa9ad','#4fae7b','#e3c941','#ee9b3d','#d9503f','#8e2f78'];
 $('legend').innerHTML=NAMES.map((n,i)=>`<div class="row"><span class="sw" style="background:${COLORS[i]}"></span>${n}</div>`).join('');
 async function getJSON(f,opt){const r=await fetch(BASE+f+'?v='+Math.floor(Date.now()/60000));if(!r.ok){if(opt)return null;throw new Error(f+' '+r.status);}return r.json();}
-async function getGeo(){try{const r=await fetch(BASE+'parishes.geojson.gz');if(r.ok&&self.DecompressionStream)return JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text());}catch(e){}return getJSON('parishes.geojson');}
+async function getGeo(){return FloodGeoServer.read('parishes.geojson');}
 const map=new maplibregl.Map({container:'map',style:{version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,attribution:'© OpenStreetMap'}},layers:[{id:'osm',type:'raster',source:'osm'}]},center:[-8.2,39.6],zoom:6});
 map.addControl(new maplibregl.NavigationControl());
 let geo,watch,ai,suspended=false,mode='ias';

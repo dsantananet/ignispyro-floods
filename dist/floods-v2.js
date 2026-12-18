@@ -10,6 +10,7 @@ const events = {
   '2001': ['2001-01-23', '2001-01-31', '2001-01-27'],
 };
 const get = async (name, format = 'json') => {
+  if(format==='json'&&FloodGeoServer.has(name))return FloodGeoServer.read(name);
   const response = await fetch('data/' + name, { cache: 'no-cache' });
   if (!response.ok) throw new Error(name);
   return response[format]();
