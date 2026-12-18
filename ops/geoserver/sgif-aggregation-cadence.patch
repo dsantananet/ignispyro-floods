@@ -1,14 +1,11 @@
 --- a/sgif_live_service.py
 +++ b/sgif_live_service.py
-@@ -54,7 +54,7 @@
+@@ -54,4 +54,4 @@
              print(json.dumps({'event':'analytics_updated','at':d['generated_at'],'records':d['status'][0]['records'],'forecast_rows':len(d['forecast'])}),flush=True)
          except Exception as error:
              ERROR=type(error).__name__;print(json.dumps({'event':'analytics_error','type':ERROR}),flush=True)
 -        time.sleep(120)
 +        time.sleep(300)
- 
- class Handler(BaseHTTPRequestHandler):
-     def do_GET(self):
 @@ -62,7 +62,7 @@
          with LOCK:d=CACHE
          try: snapshot_age=(datetime.now(timezone.utc)-datetime.fromisoformat(d['generated_at'])).total_seconds() if d else None
