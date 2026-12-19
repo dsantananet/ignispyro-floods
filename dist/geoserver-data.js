@@ -49,14 +49,25 @@
    if(!empty||Number(empty.row_count)!==0)throw Error('Edição geográfica incompleta');
    return {...JSON.parse(empty.original_metadata),type:'FeatureCollection',features:[]};
   }
-  const entry=(await editions()).get(dataset);if(!entry)throw Error('Camada sem edição validada');
-  const expected=Number(entry.row_count);if(!Number.isInteger(expected)||expected<0||expected>10000)throw Error('Contagem inválida');
+  // Every non-empty public view includes its own immutable edition metadata.
+  // A busy NAS may preserve an older valid page while its catalog is newer.
+  // Derive the snapshot from that page, then reject mixed subsequent pages.
+  const firstPage=await request(query(dataset,0,100+generation%10));
+  const expected=Number(firstPage.numberMatched);
+  if(firstPage.type!=='FeatureCollection'||!Array.isArray(firstPage.features)||!Number.isInteger(expected)||expected<0||expected>10000)throw Error('Edição geográfica incompleta');
+  if(expected===0){
+   const empty=(await editions()).get(dataset);
+   if(firstPage.features.length||!empty||Number(empty.row_count)!==0)throw Error('Edição geográfica incompleta');
+   return {...JSON.parse(empty.original_metadata),type:'FeatureCollection',features:[]};
+  }
+  const entry=firstPage.features[0]?.properties;
+  if(!entry||typeof entry.edition!=='string'||!entry.edition||typeof entry.original_metadata!=='string')throw Error('Edição alterada durante a leitura: metadados ausentes');
   const features=[],seen=new Set();
   for(let offset=0;offset<expected;){
-   const page=await request(query(dataset,offset,100+generation%10));
+   const page=offset===0?firstPage:await request(query(dataset,offset,100+generation%10));
    if(page.type!=='FeatureCollection'||!Array.isArray(page.features)||Number(page.numberMatched)!==expected||!page.features.length)throw Error('Edição geográfica incompleta');
    for(const feature of page.features){
-    const p=feature.properties;if(p.edition!==entry.edition||seen.has(p.source_id))throw Error('Edição alterada durante a leitura');
+    const p=feature.properties;if(p.edition!==entry.edition||p.original_metadata!==entry.original_metadata||seen.has(p.source_id))throw Error('Edição alterada durante a leitura');
     seen.add(p.source_id);features.push({type:'Feature',...JSON.parse(p.original_extra),geometry:feature.geometry,properties:JSON.parse(p.original_properties)});
    }
    offset+=page.features.length;if(offset>expected)throw Error('Contagem incoerente');
