@@ -38,8 +38,8 @@ button{background:#0a3d62;color:#fff;border:0;border-radius:6px;padding:6px 12px
 <script>
 const $=id=>document.getElementById(id), FL='https://dsantananet.github.io/ignispyro-floods/data/';
 const IASC=['#9aa9ad','#4fae7b','#e3c941','#ee9b3d','#d9503f','#8e2f78'];
-const BASES={claro:{t:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],a:'© OpenStreetMap contributors'},
- osm:{t:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],a:'<a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'},
+const BASES={claro:{t:['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png'],a:'© OpenStreetMap contributors'},
+ osm:{t:['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png'],a:'<a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'},
  satelite:{t:['https://geo.dgterritorio.gov.pt/wms/ortos2025?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=Ortos2025-RGB&STYLES=&FORMAT=image/jpeg&SRS=EPSG:3857&WIDTH=256&HEIGHT=256&BBOX={bbox-epsg-3857}'],a:'Fonte: <a href="https://snig.dgterritorio.gov.pt/rndg/srv/api/records/96d83932-f957-40d6-a2ea-3a25751c4b2d">DGT · Ortofoto 2025</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>'}};
 const map=new maplibregl.Map({container:'map',center:[-8.1,39.6],zoom:6,style:{version:8,sources:{claro:{type:'raster',tiles:BASES.claro.t,tileSize:256,attribution:BASES.claro.a},osm:{type:'raster',tiles:BASES.osm.t,tileSize:256,attribution:BASES.osm.a},satelite:{bounds:[-9.60,36.85,-6.05,42.2],maxzoom:19,type:'raster',tiles:BASES.satelite.t,tileSize:256,attribution:BASES.satelite.a}},layers:[{id:'b-claro',type:'raster',source:'claro'},{id:'b-osm',type:'raster',source:'osm',layout:{visibility:'none'}},{id:'b-satelite',type:'raster',source:'satelite',layout:{visibility:'none'}}]}});
 let ctx={par:null,sus:null,ter:null,fw:null},mapReady=new Promise(r=>map.on('load',r));

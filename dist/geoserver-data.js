@@ -27,6 +27,28 @@
  async function readOnce(filename){
   const dataset=filename.replace(/\.geojson$/,'').replace(/-/g,'_');
   if(!filename.endsWith('.geojson')||!datasets.has(dataset))throw Error('Camada não publicada');
+  // Live observations carry their own metadata in the same PostgreSQL view.
+  // Read each bounded collection in one response: independently cached catalog
+  // and page requests can legitimately belong to different valid editions.
+  if(dataset==='stations'||dataset==='snirh_observations'){
+   const page=await request(query(dataset,0,1000));
+   const expected=Number(page.numberMatched);
+   if(page.type!=='FeatureCollection'||!Array.isArray(page.features)||!Number.isInteger(expected)||expected<0||expected>1000||page.features.length!==expected)throw Error('Edição geográfica incompleta');
+   if(expected){
+    const first=page.features[0].properties,seen=new Set();
+    if(typeof first.edition!=='string'||!first.edition||typeof first.original_metadata!=='string')throw Error('Edição sem metadados');
+    const features=page.features.map(feature=>{
+     const p=feature.properties;
+     if(p.edition!==first.edition||p.original_metadata!==first.original_metadata||seen.has(p.source_id))throw Error('Edição alterada durante a leitura');
+     seen.add(p.source_id);
+     return {type:'Feature',...JSON.parse(p.original_extra),geometry:feature.geometry,properties:JSON.parse(p.original_properties)};
+    });
+    return {...JSON.parse(first.original_metadata),type:'FeatureCollection',features};
+   }
+   const empty=(await editions()).get(dataset);
+   if(!empty||Number(empty.row_count)!==0)throw Error('Edição geográfica incompleta');
+   return {...JSON.parse(empty.original_metadata),type:'FeatureCollection',features:[]};
+  }
   const entry=(await editions()).get(dataset);if(!entry)throw Error('Camada sem edição validada');
   const expected=Number(entry.row_count);if(!Number.isInteger(expected)||expected<0||expected>10000)throw Error('Contagem inválida');
   const features=[],seen=new Set();

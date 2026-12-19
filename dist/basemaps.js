@@ -6,7 +6,7 @@
   military:{tiles:['https://ignispyro.pt/mission-control/ogc/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=ignispyro_public%3Acarta_militar&STYLE=&TILEMATRIXSET=EPSG%3A900913&TILEMATRIX=EPSG%3A900913%3A{z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png'],attribution:'Carta Militar · arquivo NAS · cache 22/05/2019',bounds:[-13.91,36.22,-1.72,42.86],maxzoom:16},
   imagery:{tiles:['https://geo.dgterritorio.gov.pt/wms/ortos2025?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=Ortos2025-RGB&STYLES=&FORMAT=image/jpeg&SRS=EPSG:3857&WIDTH=256&HEIGHT=256&BBOX={bbox-epsg-3857}'],attribution:'Fonte: <a href="https://snig.dgterritorio.gov.pt/rndg/srv/api/records/96d83932-f957-40d6-a2ea-3a25751c4b2d">DGT · Ortofoto 2025</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>',bounds:[-9.60,36.85,-6.05,42.2],maxzoom:19},
   topo:{tiles:['https://tile.opentopomap.org/{z}/{x}/{y}.png'],attribution:'Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, SRTM · Map style © <a href="https://opentopomap.org">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>)',maxzoom:17},
-  light:{tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],attribution:CARTO_ATTR,maxzoom:19},
+  light:{tiles:['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png'],attribution:CARTO_ATTR,maxzoom:19},
  };
  // layers shown per option ('base' = OpenStreetMap, always present in the style)
  const OPTIONS=[['military','Carta Militar (cache 2019)',['base','bm-military']],['osm','Mapa',['base']],['imagery','Ortofoto DGT 2025 (Continente)',['base','bm-imagery']],['topo','Topográfico',['bm-topo']],['light','Claro',['bm-light']]];

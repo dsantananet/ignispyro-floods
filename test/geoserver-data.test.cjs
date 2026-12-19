@@ -6,9 +6,9 @@ function catalog(row){return {type:'FeatureCollection',numberMatched:20,features
 test('parallel map consumers keep at most one NAS WFS response in flight',async()=>{
  let active=0,maximum=0;
  const api=client(async url=>{active++;maximum=Math.max(maximum,active);await new Promise(resolve=>setTimeout(resolve,5));active--;
-  return {ok:true,json:async()=>url.includes('floods_catalog')?catalog({dataset:'stations',edition:'v1',row_count:1,original_metadata:'{}'}):{type:'FeatureCollection',numberMatched:1,features:[{geometry:{type:'Point',coordinates:[-8,39]},properties:{source_id:0,edition:'v1',original_properties:'{"p1":0}',original_extra:'{}'}}]}};
+  return {ok:true,json:async()=>url.includes('floods_catalog')?catalog({dataset:'basins',edition:'v1',row_count:1,original_metadata:'{}'}):{type:'FeatureCollection',numberMatched:1,features:[{geometry:{type:'Point',coordinates:[-8,39]},properties:{source_id:0,edition:'v1',original_properties:'{"p1":0}',original_extra:'{}'}}]}};
  });
- const results=await Promise.all([api.read('stations.geojson'),api.read('stations.geojson'),api.read('stations.geojson')]);
+ const results=await Promise.all([api.read('basins.geojson'),api.read('basins.geojson'),api.read('basins.geojson')]);
  assert.equal(maximum,1);assert.equal(results.length,3);assert(results.every(result=>result.features[0].properties.p1===0));
 });
 test('empty hydraulic footprint preserves the measured discharge and zero area',async()=>{
@@ -16,11 +16,19 @@ test('empty hydraulic footprint preserves the measured discharge and zero area',
  const data=await api.read('hydraulic-current.geojson');assert.equal(data.features.length,0);assert.equal(data.summary.overbank_area_m2,0);assert.equal(data.summary.discharge_m3s,19.9);
 });
 test('a changing edition never combines geometry with another edition of observations',async()=>{
- const api=client(async url=>({ok:true,json:async()=>url.includes('floods_catalog')?catalog({dataset:'stations',edition:'v1',row_count:1,original_metadata:'{}'}):{type:'FeatureCollection',numberMatched:1,features:[{properties:{source_id:0,edition:'v2'}}]}}));
- await assert.rejects(api.read('stations.geojson'),/Edição alterada/);
+ const api=client(async url=>({ok:true,json:async()=>url.includes('floods_catalog')?catalog({dataset:'basins',edition:'v1',row_count:1,original_metadata:'{}'}):{type:'FeatureCollection',numberMatched:1,features:[{properties:{source_id:0,edition:'v2'}}]}}));
+ await assert.rejects(api.read('basins.geojson'),/Edição alterada/);
 });
 test('native properties retain zero, null, arrays and source timestamps',async()=>{
  let request=0;const properties={p1:0,p6:null,rows:[{time:'2026-12-18T18:00Z',mm:0}]};
- const api=client(async()=>({ok:true,json:async()=>++request===1?catalog({dataset:'stations',edition:'v1',row_count:1,original_metadata:'{"source":"IPMA"}'}):{type:'FeatureCollection',numberMatched:1,features:[{geometry:{type:'Point',coordinates:[-8,39]},properties:{source_id:0,edition:'v1',original_properties:JSON.stringify(properties),original_extra:'{"id":"station-a"}'}}]}}));
- const result=await api.read('stations.geojson');assert.deepEqual(JSON.parse(JSON.stringify(result.features[0].properties)),properties);assert.equal(result.features[0].id,'station-a');assert.equal(result.source,'IPMA');
+ const api=client(async()=>({ok:true,json:async()=>++request===1?catalog({dataset:'basins',edition:'v1',row_count:1,original_metadata:'{"source":"IPMA"}'}):{type:'FeatureCollection',numberMatched:1,features:[{geometry:{type:'Point',coordinates:[-8,39]},properties:{source_id:0,edition:'v1',original_properties:JSON.stringify(properties),original_extra:'{"id":"station-a"}'}}]}}));
+ const result=await api.read('basins.geojson');assert.deepEqual(JSON.parse(JSON.stringify(result.features[0].properties)),properties);assert.equal(result.features[0].id,'station-a');assert.equal(result.source,'IPMA');
 });
+
+function snapshot(features){return {type:'FeatureCollection',numberMatched:features.length,features};}
+function observation(id=0,edition='v2',metadata='{"source":"IPMA"}'){return {geometry:{type:'Point',coordinates:[-8,39]},properties:{source_id:id,edition,original_metadata:metadata,original_properties:'{"p1":0,"p6":null}',original_extra:'{}'}};}
+test('live snapshot metadata and observations come from one response without a separate catalog',async()=>{
+ let calls=0;const api=client(async url=>{calls++;assert(!url.includes('floods_catalog'));assert.equal(new URL(url).searchParams.get('count'),'1000');return {ok:true,json:async()=>snapshot([observation()])};});const result=await api.read('stations.geojson');assert.equal(calls,1);assert.equal(result.source,'IPMA');assert.equal(result.features[0].properties.p1,0);assert.equal(result.features[0].properties.p6,null);
+});
+for(const [name,features] of [['mixed live editions',[observation(0,'v1'),observation(1,'v2')]],['mixed live metadata',[observation(0,'v1','{}'),observation(1,'v1','{"changed":true}')]],['duplicate live source IDs',[observation(0),observation(0)]]])test(name+' is rejected',async()=>{const api=client(async()=>({ok:true,json:async()=>snapshot(features)}));await assert.rejects(api.read('stations.geojson'),/Edição alterada/);});
+test('truncated live snapshot is rejected',async()=>{const api=client(async()=>({ok:true,json:async()=>({...snapshot([observation()]),numberMatched:227})}));await assert.rejects(api.read('stations.geojson'),/Edição geográfica incompleta/);});

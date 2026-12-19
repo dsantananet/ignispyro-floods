@@ -166,7 +166,7 @@ async function initialize() {
   try {
     map = new maplibregl.Map({ container: 'map', center: [-8.446, 40.203], zoom: 11.3, style: {
       version: 8,
-      sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '© OpenStreetMap contributors' } },
+      sources: { osm: { type: 'raster', tiles: ['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '© OpenStreetMap contributors' } },
       layers: [{ id: 'base', type: 'raster', source: 'osm' }],
     } });
     map.addControl(new maplibregl.NavigationControl());
